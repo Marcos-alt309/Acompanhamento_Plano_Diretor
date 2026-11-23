@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+
+{% from "macros.html" import barra_progresso, cartao, composicao, seletor_anos, periodo with context %}
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width", initial-scale="1.0">
+    <title>Plano Diretor de {{ municipio['nome'] }} - {{ municipio['uf'] }}</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        :root {
+            --cor-primaria: {{ municipio['cor_primaria'] }};
+            --cor-secundaria: {{ municipio['cor_secundaria'] }};
+        }
+</style>
+</head>
+
+<body class="publico">
+<header class="publico-topo">
+    <div class="publico-topo-conteudo">
+        {% if municipio['brasao'] %}
+        <img class="brasao grande" src="{{ url_for('static', filename=municipio['brasao']) }}" alt="Brasão de {{ municipio['nome'] }}">
+        {% endif %}
+        <div>
+            <small>Prefeitura Municipal</small>
+            <h1>{{ municipio['nome'] }} - {{ municipio['uf'] }}</h1>
+            <p>Acompanhamento do Plano Diretor · Plano de Ação e Investimentos {{ anos[0] }} - {{ anos[-1] }}</p>
+        </div>
+    </div>
+</header>
+
+<main class="publico-conteudo">
+    <section class="card">
+        <p>{{ municipio['apresentacao'] or 'Acompanhe aqui a execução das ações previstas no Plano Diretor do município.' }}</p>
+        {% if municipio['lei_plano_diretor'] %}
+        <p class="texto-suave">
+            Base legal: {{ municipio['lei_plano_diretor'] }}
+            {% if municipio['link_lei'] %} · <a href="{{ municipio['link_lei'] }}" target="_blank" rel="noopener">ler a Lei <i class="ti ti-external-link"></i></a>{% endif %}
+        </p>
+        {% endif %}
+    </section>
+    {{ seletor_anos('pagina_publica',ano, anos, {'slug' : municipio['slug']}) }}
+
+    <section class="grade-indicadores">
+        {{ cartao('Ações em ' ~ ano, indicadores.total, icone='list-check') }}
+        {{ cartao('Execução média', indicadores.media ~ '%', icone='chart-bar') }}
+        {{ cartao('Ações concluídas', indicadores.executadas, tom='sucesso', icone='circle-check') }}
+        {{ cartao('Investido em ' ~ ano, indicadores.valor_executado | moeda_curta, 'Previsto total das ações: ' ~ (indicadores.valor_previsto | moeda_curta), icone='coin') }}
+    </section>
+
+    <section class="card">
+        <h2 class="titulo-card">Situação das ações</h2>
+        {{ composicao(indicadores) }}
+    </section>
+    {% for grupo in secretarias %}
+
+    <section class="card">
+        <div class="linha-titulo">
+            <h2 class="titulo-card">{{ grupo.nome}}</h2>
+            <span class="texto-suave">{{ grupo.indicadores.total }} {{ 'acção' if grupo.indicadores.total == 1 else 'ações' }} média {{ grupo.indicadores.media }}%</span>
+        </div>
+
+        <div class="tabela-rolavel">
+            <table>
+                <thead><tr><th>Código</th><th>Ação</th><th>Período</th><th class="coluna-progresso">Execução acumulada</th></tr></thead>
+                <tbody>
+                    {% for m in grupo.metas %}
+                    <tr>
+                        <td class="codigo">{{ m.codigo }}</td>
+                        <td>{{ m.titulo}}{% if m.eixo %}<small class="texto-suave bloco">{{ m.eixo }}</small>{% endif %}</td>
+                        <td class="sem-quebra">{{ periodo(m) }}</td>
+                        <td>{{ barra_progresso(m.progresso) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    {% else %}
+
+    <section class="card"><p class="vazio"> As ações do plano ainda não foram publicadas.</p></section>
+    {% endfor %}
+</main>
+
+<footer class="publico-rodape">
+    Informações atualizadas pelas secretarias municipais · Sistema de Acompanhamento do Plano Diretor
+</footer>
+</body>
+</html>

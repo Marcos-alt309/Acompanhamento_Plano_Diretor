@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% from "macros.html" import barra_progresso, composicao, seletor_anos with context %}
+{% block titulo %}Relatório · {{ municipio_atual['nome'] }}{% endblock %}
+{% block content %}
+
+<div class="cabecalho-pagina">
+    <div>
+        <h1>Relatório anual</h1>
+        <p class="subtitulo">Gere o relatório de execução de um ano do plano para imprimir ou salvar em PDF.</p>
+    </div>
+</div>
+
+{{seletor_anos('relatorio', ano, anos) }}
+
+<section class="card">
+    <h2 class="titulo-card">Gerar Relatório de {{ ano }}</h2>
+    <form method="get" action="{{ url_for('relatorio_imprimir') }}" target="_blank" class="filtros">
+        <input type="hidden" name="ano" value=" {{ ano }}"
+        {% if usuario_atual['papel'] != 'secretaria' %}
+        <label>Secretaria
+            <select name="secretaria_id">
+                <option value="">Todas (uma por página)</option>
+                {% for grupo in secretarias %}
+                <option value="{{ grupo.id }}">{{ grupo.sigla }} - {{ grupo.nome }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        {% endif %}
+
+        <button class="btn" type="submit"><i class="ti ti-printer"></i>Abrir relatorio para impressão</button>
+    </form>
+    <p class="texto-suave"> Na nova aba, use o botão "Imprimir / Salvar PDF"</p>
+</section>
+
+<section class="card">
+    <h2 class="titulo-card">Resumo de {{ ano }}</h2>
+    {{ composicao(indicadores) }}
+
+    <div class="tebela-rolavel">
+        <table>
+            <thead><tr><th>Secretaria</th><th class="coluna-progresso">Execução</th><th>Executadas</th><th>Parciais</th><th>Não executadas</th></tr></thead>
+            <tbody>
+                {% for grupo in secretarias %}
+                <tr>
+                    <td>{{ grupo.nome }}</td>
+                    <td>{{ barra_progresso(grupo.indicadores.media) }}</td>
+                    <td>{{ grupo.indicadores.executadas }}</td>
+                    <td>{{ grupo.indicadores.parciais }}</td>
+                    <td>{{ grupo.indicadores.nao_executadas }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5" class="vazio"> Nenhuma ação programada para {{ ano }}.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% if retiradas %}
+<section class="card">
+    <h2 class="titulo-card">Retiradas do plano em {{ ano }} ({{ retiradas | lenght }})</h2>
+    <ul class="lista-simples">
+        {% for r in retiradas %}
+        <li><strong>{{ r['codigo'] }}</strong>{{ r['titulo'] }} <span class="texto-suave">- {{ r['retirada_motivo'] }}</span></li>
+        {% endfor %}
+    </ul>
+</section>
+{% endif %}
+{% endblock %}

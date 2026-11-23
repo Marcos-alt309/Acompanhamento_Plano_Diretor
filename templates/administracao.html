@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block titulo %}Administrção · {{ municipio_atual['nome'] }}{% endblock %}
+{% block content %}
+
+<div class="cabecalho-pagina">
+    <div>
+        <h1>Administração</h1>
+        <p class="subtitulo">Secretarias e usuários do municipio de {{ municipio_atual['nome'] }} - {{ municipio_atual['uf'] }}</p>
+    </div>
+</div>
+
+<!-- Formulario de Cadastro -->
+<div class="grade-formularios">
+    <section class="card">
+        <h2 class="titulo-card"><i class="ti ti-building"></i>Nova secretaria</h2>
+        <form class="formulario" method="post" action="{{ url_for('criar_secretaria') }}">
+            <label>Nome<input name="nome" required placeholder=""Secretaria Municipal de Obras"></label>
+            <label>Sigla<input name="sigla" maxlength="10" required placeholder="SMO"></label>
+            <label>Responsável<input name="responsavel_nome" placeholder="Nome do Secretário(a)"></label>
+            <label>Cargo<input name="responsavel_cargo" placeholder="Secretário(a) Municipal"></label>
+            <label>E-mail do responsável<input name="responsavel_email" type="email"></label>
+            <button class="btn" type="submit">Salvar secretaria</button>
+        </form>
+    </section>
+
+    <section class="card">
+        <h2 class="titulo-card"><i class="ti ti-user-plus"></i>Novo usuário</h2>
+        <form class="formulario" method="post" action="{{ url_for('criar_usuario')}}">
+            <label>Nome<input name="nome" required></label>
+            <label>E-mail<input name="email" type="email" required></label>
+            <label>Senha inicial<input name="senha" type="password" minlength="8" required></label>
+            <label>Perfil
+                <select name="papel" id="papel">
+                    <option value="secretaria">Gestor de secretaria</option>
+                    <option value="admin_municipio">Administrador do município</option>
+                </select>
+            </label>
+            <label id="campo-secretaria">Secretaria
+                <select name="secretaria_id">
+                    <option value="">Selecione</option>
+                    {% for s in secretarias %}
+                    <option value="{{ s['id'] }}">{{ s['sigla']}} - {{ s['nome'] }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <button class="btn" type="submit">Salvar usuário</button>
+        </form>
+    </section>
+
+    <section class="card">
+        <h2 class="titulo-card"><i class="ti ti-list-details"></i>Ações do plano</h2>
+        <p class="texto-suave">Unclusão, edição, retirada e exclusão de ações ficam na tela de Ações.</p>
+        <a class="btn" href="{{ url_for('acoes') }}">Abrir a gestão de ações</a>
+    </section>
+</div>
+
+<section class="card">
+    <h2 class="titulo-card">Secretarias ({{ secretarias | length }})</h2>
+    <div class="tabela-rolavel">
+        <table>
+            <thead>><tr><th>Sigla</th><th>Responsável</th><th>Metas</th><th></th></tr></thead>
+            <tbody>
+                {% for s in secretarias %}
+                <tr>
+                    <td class="codigo">{{ s['sigla'] }}</td>
+                    <td>{{ s['nome'] }}</td>
+                    <td>{% if s['responsavel_nome'] %}{{ s['responsavel_nome'] }}<small class="texto-suave bloco">{{ s['responsavel_cargo'] }}</small>{% else %}<span class="selo selo-atencao">Sem responsável</span>{% endif %}</td>
+                    <td>{{ s['total_metas'] }}</td>
+                    <td><a class="btn pequeno fantasma" href="{{ url_for('editar_secretaria', secretaria_id=s['id'])}}"><i class="ti ti-edit"></i>Editar</a></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="5" class="vazio">Nenhuma secretaria cadastrada.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="card">
+    <h2 class="titulo-card">Usuário ({{ usuarios | length }})</h2>
+    <div class="tabela-rolavel">
+        <table>
+            <thead><tr><th>Nome</th><th>E-mail</th><th>Perfil</th><th>Secretaria</th><th>Situação</th><th></th></tr></thead>
+            <tbody>
+                {% for u in usuarios %}
+                <tr>
+                    <td>{{ u['nome'] }}</td>
+                    <td>{{ u['email'] }}</td>
+                    <td>{{ NOMES_PAPEIS[u['papel']] }}</td>
+                    <td>{{ u['secretaria_sigla'] or 'Todas' }}</td>
+                    <td>{% if u['ativo'] %}<span class="selo selo-concluida">Ativo</span>{% else %}<span class="selo selo-nao_iniciada">Desativado</span>{% endif %}</td>
+                    <td>
+                        {% if u['id'] != usuario_atual['id'] %}
+                        <form method="post" action="{{ url_for('alternar_usuario', usuario_id=u['id']) }}">
+                            <button class="btn pequeno fantasma" type="submit">{{ 'Desativar' if u['ativo'] else 'Ativar' }}</button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="vazio">Nenhum usuário cadastrado.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+{% endblock %}
+{% block scripts %}
+
+<script>
+    const papel = document.getElementById("papel");
+    const campoSecretaria = document.getElementById("campo-secretaria");
+    function ajustarSecretaria() { campoSecretaria.hidden = papel.value !== "secretaria"; }
+    papel.addEventListener("change", ajustarSecretaria);
+    ajustarSecretaria();
+</script>
+{% endblock %}

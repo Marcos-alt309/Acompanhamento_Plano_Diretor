@@ -1,0 +1,327 @@
+/* Configuração Folha */
+@page {
+    size: A4 portrait;
+    margin: 16mm 15mm 18mm;
+    
+    @bottom-left {
+        font-family: "Inter", Arial, sans-serif;
+        font-size: 7.5pt;
+        color: #64748b;
+    }
+    @bottom-right {
+        font-family: "Inter", Arial, sans-serif;
+        font-size: 7.5pt;
+        color: #64748b;
+    }
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: "Inter", Arial, sans-serif;
+    font-size: 9.5pt;
+    line-height: 1.45;
+    color: #0f172a;
+    background: #e2e8f0;
+    margin: 0;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+
+.suave {
+    color: #64748b;
+}
+
+.pequeno {
+    font-size: 8pt;
+    margin: 4pt 0 0;
+}
+
+.vazio{
+    color: #64748b;
+    font-style: italic;
+    margin: 4pt 0 0;
+}
+
+/* Barra com botões */
+.barra-acoes {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 10px 20px;
+    background: #0f172a;
+    color: #cbd5e1;
+    font-size: 13px;
+}
+
+.barra-acoes button {
+    background: #ffffff;
+    color: #0f172a;
+    border: 0;
+    border-radius: 6px;
+    padding: 8px 14px;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.barra-acoes button.secundario {
+    background: transparent;
+    color: #ffffff;
+    border: 1px solid #475569;
+}
+
+.pagina {
+    width: 210mm;
+    min-height: 297mm;
+    margin: 20px auto;
+    padding: 16mm 15mm 18mm;
+    background: #ffffff;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.15);
+}
+
+/* Cabeçalho */
+.cabecalho {
+    display: flex;
+    align-items: center;
+    gap: 12pt;
+    border-bottom: 2pt solid var(--cor-primaria, #172b49);
+    padding-bottom: 8pt;
+    margin-bottom: 10pt;
+}
+
+.cabecalho .brasao {
+    width: 15mm;
+    height: 15mm;
+    object-fit: contain;
+}
+
+.cabecalho-texto {
+    flex: 1;
+    display: grid;
+}
+
+.prefeitura {
+    font-size: 12pt;
+    color:var(--cor-primaria, #172b49)
+}
+
+.exercicio {
+    text-align: right;
+    display: grid;
+}
+
+.exercicio strong {
+    font-size: 18pt;
+    line-height: 1.1;
+}
+
+/* Identificações */
+.identificacao {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 3pt 18pt;
+    margin: 0 0 10pt;
+}
+
+.identificacao div {
+    display: flex;
+    gap: 4pt;
+}
+
+.identificacao dt {
+    color: #64748b;
+}
+
+.identificacao dt::after {
+    content: ":";
+}
+
+.identificacao dd {
+    margin: 0;
+    font-weight: 600;
+}
+
+/* Resumo */
+.resumo {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6pt;
+}
+
+.resumo div {
+    background: #f1f5f9;
+    border-radius: 4pt;
+    padding: 5pt 8pt;
+}
+
+.resumo span{
+    display: block;
+    font-size: 7.5pt;
+    color: #64748b
+}
+
+.resumo strong {
+    font-size: 14pt;
+}
+
+.composicao {
+    display: flex;
+    height: 6pt;
+    margin-top: 6pt;
+    border-radius: 2pt;
+    overflow: hidden;
+    background: #f1f5f9;
+}
+
+.composicao .executadas {background: #16a34a; }
+.composicao .parciais { background: #f59e0b; }
+.composicao .nao-executadas { background: #94a3b8;}
+
+/* Seções */
+.secao {
+    margin-top: 14pt;
+    border-left: 3pt solid;
+    padding-left: 8pt;
+}
+
+.secao-executadas {border-color: #16a34a; }
+.secao-parciais {border-color: #f59e0b; }
+.secao-nao-executadas {border-color: #94a3b8; }
+.secao-retiradas {border-color: #475569; border-left-style: dashed; }
+
+.secao h3 {
+    font-size: 10.5pt;
+    margin: 0 0 4pt;
+    break-after: avoid;
+}
+
+.contador {
+    display: inline-block;
+    min-width: 19pt;
+    padding: 0 5pt;
+    margin-left: 4pt;
+    border: 0.75pt solid #94a3b8;
+    border-radius: 8pt;
+    font-size: 8pt;
+    text-align: center;
+    color: #475569;
+}
+
+.titulo-secao-geral {
+    font-size: 11pt;
+    margin: 6pt 0;
+}
+
+/* Tabelas */
+.tabela {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    margin-top: 6pt;
+}
+
+.c-codigo {width: 17mm; }
+.c-data {width: 23mm; }
+.c-num {width: 22mm; }
+.c-valor {width: 28mm; }
+.c-exec {width: 13mm; }
+.c-acao {width: 50mm; }
+
+.tabela th,
+.tabela td {
+    text-align: left;
+    padding: 4pt 5pt;
+    border-bottom: 0.5pt solid #e2e8f0;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+}
+
+.tabela th {
+    font-size: 7.5pt;
+    font-weight: 600;
+    color: #475569;
+    border-bottom: 0.75pt solid #94a3b8;
+}
+
+.tabela .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.tabela .data {
+    overflow-wrap: normal;
+}
+
+.tabela .codigo {
+    font-family: Consolas, monospace;
+    font-size: 8.5pt;
+}
+
+.eixo,
+.previsao {
+    display: block;
+    font-size: 7.5pt;
+    color: #64748b;
+}
+
+.previsao {
+    margin-top: 2pt;
+    font-weight: 600;
+}
+
+/* Assinaturas */
+.assinaturas {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24mm;
+    margin-top: 22mm;
+    text-align: center;
+    break-inside: avoid;
+}
+
+.assinaturas div {
+    display: grid;
+}
+
+.linha {
+    border-top: 0.75pt solid #0f172a;
+    margin-bottom: 3pt;
+}
+
+/* Impressão */
+@media print {
+    .nao-imprimir {
+        display: none !important;
+    }
+
+    body {
+        background: #ffffff;
+    }
+
+    .pagina {
+        width: auto;
+        min-height: 0;
+        margin: 0;
+        padding: 0;
+        box-shadow: none;
+    }
+
+    .pagina + .pagina {
+        break-before: page;
+    }
+
+    .tabela thead {
+        display: table-header-group;
+    }
+
+    .tabela tr {
+        break-inside: avoid;
+    }
+}

@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+{% from "macros.html" import selo_origem, periodo with context %}
+{% block titulo %}Plano {{ anos[0] }}-{{ anos[-1] }} · {{ municipio['nome'] }}{% endblock %}
+{% block content %}
+
+<div class="cabecalho-pagina">
+    <div>
+        <h1> Plano de Ação e Investimento {{ anos[0] }}-{{ anos[-1] }}</h1>
+        <p class="subtitulo">Cada linha é uma ação; Cada coluna, um ano da vigência. Clique em uma célula para lançar o acompanhamento do ano.</p>
+    </div>
+    {% if usuario_atual['papel'] != 'secretaria' %}
+    <form method="get" class="form-ano">
+        <label for="secretaria_id">Secretaria</label>
+        <select id="secretaria_id" name="secretaria_id" onchange="this.form.submit()">
+            <option value="">Todas</option>
+            {% for s in secretarias %}
+            <option value="{{ s['id'] }}" {% if secretaria_filtro == s['id'] %}selected{% endif %}>{{ s['sigla'] }}</option>
+            {% endfor %}
+        </select>
+    </form>
+    {% endif %}
+</div>
+
+<div class="legenda legenda-cronograma">
+    <span><i class="amostra amostra-programado"></i>Ano programado</span>
+    <span><i class="amostra amostra-concluido"></i>Concluída</span>
+    <span><i class="amostra amostra-atraso"></i>Atrasada</span>
+    <span><i class="amostra amostra-retirado"></i>Retirado do plano</span>
+    <span><i class="ti ti-repeat"></i>Recorrente</span>
+    <span><strong>45%</strong>= percentual lançado no ano (acumulado nas contínuas)</span>
+</div>
+
+<section class="card sem-padding">
+    <div class="tabela-rolavel">
+        <table class="cronograma">
+            <thead>
+                <tr>
+                    <th class="coluna-acao">Ação</th>
+                    {% for a in anos %}
+                    <th class="coluna-ano {{ 'ano-corrente' if a == ano_atual_plano }}">
+                        <a href="{{ url_for('painel', ano=a) }}">{{ a }}</a>
+                    </th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            
+            <tbody>
+                {% for grupo in metas | groupby('secretaria_nome') %}
+                <tr class="linha-grupo">
+                    <th colspan="{{ anos | length +1}}">{{ grupo.grouper }}</th>
+                </tr>
+                {% for m in grupo.list %}
+                <tr>
+                    <th class="coluna-acao" scope="row">
+                        <a href="{{ url_for('atualizar_meta', meta_id=m.id, ano=ano_atual_plano) }}">
+                            <span class="codigo">{{ m.codigo }}</span> {{ m.titulo }}
+                        </a>
+                        {{ selo_origem(m) }}
+                        <small class="texto-suave bloco">{{ periodo(m) }} {% if m.responsavel %} · {{ m.responsavel }}{% endif %} </small>
+                    </th>
+                    {% for a in anos %}
+                    {% set lancado = lancamentos.get(m.id, {}).get(a) %}
+                    {% set retirado = m.retirada_ano and a >= m.retirada_ano %}
+                    {% set programado = eh_ano_programado(m, a) %}
+                    {% if m.tipo == 'recorrente' %}
+                    {% set concluido = programado and lancado == 100 %}
+                    {% set atraso = false %}
+                    {% else %}
+                    {% set concluido = m.ano_conclusao and a >= m.ano_conclusao %}
+                    {% set atraso = (not concluido) and (not retirado) and a > m.ano_fim and a <= ano_atual_plano %}
+                    {% endif %}
+                    <td class="celula-ano
+                                {{'retirado' if retirado
+                                    else ('concluido' if concluido and (programado or a == m.ano_conclusao)
+                                    else ('atraso' if atraso
+                                    else ('programado' if programado else ''))) }}
+                                {{ 'ano-corrente' if a == ano_atual_plano }}">
+                        {% if retirado %}
+                        {% if a == m.retirada_ano %}<span title="{{ m.retirada_motivo }}">retirada</span>{% endif %}
+                        {% elif lancado is not none %}
+                        <a href="{{ url_for('atualizar_meta', meta_id=m.id, ano=a) }}">{{ lancado }}</a>
+                        {% elif programado or atraso %}
+                        <a href="{{ url_for('atualizar_meta', meta_id=m.id, ano=a)}}" class="sem-lancamento" aria-label="Lançar {{ a }}">·</a>
+                        {% endif %}
+                    </td>
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+                {% else %}
+
+                <tr><td colspan="{{ anos | length + 1}}" class="vazio">Nenhuma ação cadastrada.<a href="{{ url_for('acoes') }}#nova-acao">Incluir a primeira ação</a></td></tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr>
+                    <th class="coluna-acao">Acões programadas no ano</th>
+                    {% for r in resumo_anos %}<td class="num">{{ r.programadas }}</td>{% endfor %}
+                </tr>
+                <tr>
+                    <th class="coluna-acao">Execução média (acumulada)</th>
+                    {% for r in resumo_anos %}<td class="num">{{ (r.media ~ '%') if r.media is not none else '-' }}</td>{% endfor %}
+                </tr>
+                <tr>
+                    <th class="coluna-acao">Investimento executado</th>
+                    {% for r in resumo_anos %}<td class="num">{{ r.valor_executado | moeda_curta if r.valor_executado else '-' }}</td>{% endfor %}
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+</section>
+{% endblock %}

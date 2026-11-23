@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title> PAI_{{ municipio['slug'] }}_{{ blocos[0].secretaria['sigla'] if blocos | length == 1 else 'todas' }}_{{ ano }}</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="{{ url_for('static', filename='relatorio.css') }}">
+
+    <style>
+        :root { --cor-primaria: {{ municipio['cor_primaria'] }}; }
+        @page {
+            @bottom-left { content: "{{ municipio['nome'] }} - {{ municipio['uf'] }} · Relatório PAI {{ ano }} · emitido em {{ emitido_em }}"; }
+            @bottom-right {content: "Página" counter(page) "de" counter(pages); }
+        }
+    </style>
+</head>
+<body>
+    
+<div class="barra-acoes nao-imprimir">
+    <button type="button" onclick="window.print()">Imprimir / Salvar PDF</button>
+    <button type="button" class="secundario" onclick="window.close()">Fechar</button>
+</div>
+
+{% macro cabecalho_institucional() %}
+<header class="cabecalho">
+    {% if municipio['brasao'] %}
+    <img class="brasao" src="{{ url_for('static', filename=municipio['brasao']) }}" alt="Brasão">
+    {% endif %}
+
+    <div class="cabecalho-texto">
+        <strong class="prefeitura">Prefeitura Municipal de {{ municipio['nome'] }} - {{ municipio['uf'] }}</strong>
+        <span>Relatório de acompanhamento do Plano de Ação e Investimentos</span>
+        <span class="suave">Plano {{ municipio['plano_ano_inicio'] }} - {{ municipio['plano_ano_fim'] }}{% if municipio['lei_plano_diretor'] %} · {{ municipio['lei_plano_diretor'] }}{% endif %}</span>
+    </div>
+
+    <div class="exercicio">
+        <span class="suave">Exercício</span>
+        <strong>{{ ano }}</strong>
+        <span class="suave">{{ ano - municipio['plano_ano_inicio'] + 1 }}º de {{ municipio['plano_ano_fim'] - municipio['plano_ano_inicio'] + 1 }} anos</span>
+    </div>
+</header>
+{% endmacro %}
+
+{% macro resumo(ind) %}
+<div class="resumo">
+    <div><span>Ações no ano</span><strong>{{ ind.total }}</strong></div>
+    <div><span>Executadas</span><strong>{{ ind.executadas }}</strong></div>
+    <div><span>Parcialmente executadas</span><strong>{{ ind.parciais }}</strong></div>
+    <div><span>Não executadas</span><strong>{{ ind.nao_executadas }}</strong></div>
+</div>
+
+{% set total = ind.total if ind.total else 1 %}
+<div class="composicao">
+    <span class="executadas" style="width: {{ ind.executadas / total * 100 }}%"></span>
+    <span class="parciais" style="width: {{ ind.parciais / total * 100 }}%"></span>
+    <span class="nao-executadas" style="width: {{ ind.nao_executadas / total * 100 }}%"></span>
+</div>
+
+<p class="suave pequeno">Execução física média (acumulada): {{ ind.media }}% · Investimento executado em {{ ano }}: {{ ind.valor_executado | moeda }} {% if ind.complementares %} · {{ ind.complementares }} ação(ões) complementar(es), marcadas com *{% endif %}</p>
+{% endmacro %}
+
+{% if varias_secretarias %}
+<section class="pagina">
+    {{ cabecalho_institucional() }}
+    <h2 class="titulo-secao-geral">Resumo geral do município</h2>
+    {{ resumo (indicadores_gerais) }}
+    <table class="tabela">
+        <colgroup><col><col class="c-num"><col class="c-num"><col class="c-num"><col class="c-num"><col class="c-num"></colgroup>
+        <thead><tr><th>Secretaria</th><th class="num">Ações</th><th class="num">Executadas</th><th class="num">Parciais</th><th class="num">Não exec.</th><th class="num">Execução média</th></tr></thead>
+        <tbody>
+            {% for bloco in blocos %}
+            <tr>
+                <td>{{ bloco.secretaria['nome'] }}</td>
+                <td class="num">{{ bloco.indicadores.total }}</td>
+                <td class="num">{{ bloco.indicadores.executadas }}</td>
+                <td class="num">{{ bloco.indicadores.parciais }}</td>
+                <td class="num">{{ bloco.indicadores.nao_executadas }}</td>
+                <td class="num">{{ bloco.indicadores.media }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</section>
+{% endif %}
+
+{% for bloco in blocos %}
+{% set s = bloco.secretaria %}
+<section class="pagina">
+    {{ cabecalho_institucional() }}
+    <dl class="identificacao">
+        <div><dt>Secretaria</dt><dd>{{ s['nome'] }} ({{ s['sigla'] }})</dd></div>
+        <div><dt>Emitido em</dt><dd>{{ emitido_em }}</dd></div>
+        <div><dt>Responsável</dt><dd>{{ s['responsavel_nome'] or 'Não informado' }}{% if s['responsavel_cargo'] %} - {{ s['responsavel_cargo'] }}{% endif %}</dd></div>
+        <div><dt>Contato</dt><dd>{{ s['responsavel_email'] or '-' }}</dd></div>
+    </dl>
+    {{ resumo(bloco.indicadores) }}
+
+    <div class="secao secao-executadas">
+        <h3>1. Ações executadas (100%) <span class="contador">{{ bloco.executadas | length }}</span></h3>
+        {% if bloco.executadas %}
+        <table class="tabela">
+            <colgroup><col class="c-codigo"><col><col class="c-data"><col class="c-valor"></colgroup>
+            <thead><tr><th>Código</th><th>Ação</th><th>Período</th><th>Concluída em</th><th class="num">Executado no ano</th></tr></thead>
+            <tbody>
+                {% for m in bloco.executadas %}
+                <tr>
+                    <td class="codigo">{{ m.codigo }}</td>
+                    <td>{{ m.titulo }}{% if m.origem == 'complementar' %} *{% endif %}<span class="eixo">{{ m.eixo or '' }}{% if m.responsavel %} · Resp.: {{ m.responsavel }}{% endif %}</span></td>
+                    <td class="data">{{ m | periodo_curto }}</td>
+                    <td class="data">{{ m.data_conclusao | data_br or '—' }}</td>
+                    <td class="num">{{ m.valor_executado | moeda }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+
+        <p class="vazio">Nenhuma ação executada integralmente neste exercício.</p>
+        {% endif %}
+    </div>
+
+    <div class="secao secao-parciais">
+        <h3>2. Ações parcialmente executadas <span class="contador">{{ bloco.parciais | length }}</span></h3>
+        {% if bloco.parciais %}
+        <table class="tabela">
+            <colgroup><col class="c-codigo"><col class="c-acao"><col class="c-exec"><col></colgroup>
+            <thead><tr><th>Código</th><th>Ação</th><th class="num">Exec.</th><th>Justificativa e providências</th></tr></thead>
+            <tbody>
+                {% for m in bloco.parciais %}
+                <tr>
+                    <td class="codigo">{{ m.codigo }}</td>
+                    <td>{{ m.titulo }}{% if m.origem == 'complementar' %} *{% endif %}<span class="eixo">Período: {{ m | periodo_curto }}{% if m.herdada %} · atrasada desde {{ m.ano_fim }}{% endif %}{% if m.responsavel %} · Resp.: {{ m.responsavel }} {% endif %}</span></td>
+                    <td class="num">{{ m.progresso }}%</td>
+                    <td>{{ m.justificativa or 'Justificativa não informada.' }}{% if m.previsao_conclusao %}<span class="previsao">Previsão de conclusão: {{ m.previsao_conclusao | data_br }}</span>{% endif %}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="vazio">Nenhuma ação parcialmente executada neste exercício.</p>
+        {% endif %}
+    </div>
+
+    <div class="secao secao-nao-executadas">
+        <h3>3. Ações não executadas (0%) <span class="contador">{{ bloco.nao_executadas | length }}</span></h3>
+        {% if bloco.nao_executadas %}
+        <table class="tabela">
+            <colgroup><col class="c-codigo"><col class="c-acao"><col class="c-data"><col></colgroup>
+            <thead><tr><th>Código</th><th>Ação</th><th>Período</th><th>Justificativa (motivo da não execução)</th></tr></thead>
+            <tbody>
+                {% for m in bloco.nao_executadas %}
+                <tr>
+                    <td class="codigo">{{ m.codigo }}</td>
+                    <td>{{ m.titulo }}{% if m.origem == 'complementar' %} *{% endif %}{% if m.responsavel %}<span class="eixo">Resp.: {{ m.responsavel }}</span>{% endif %}</td>
+                    <td class="data">{{ m | periodo_curto }}{% if m.herdada %}<span class="eixo">atrasada</span>{% endif %}</td>
+                    <td>{{ m.justificativa or 'Justificativa não informada.' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="vazio">Nenhuma ação sem execução neste exercício.</p>
+        {% endif %}
+    </div>
+
+    {% if bloco.retiradas %}
+    <div class="secao secao-retiradas">
+        <h3>4. Ações retiradas do plano em {{ ano }} <span class="contador">{{ bloco.retiradas | length }}</span></h3>
+        <table class="tabela">
+            <colgroup><col class="c-codigo"><col class="c-acao"><col class="c-data"><col></colgroup>
+            <thead><tr><th>Código</th><th>Ação</th><th>Período original</th><th>Motivo da retirada</th></tr></thead>
+            <tbody>
+                {% for r in bloco.retiradas %}
+                <tr>
+                    <td class="codigo">{{ r['codigo'] }}</td>
+                    <td>{{ r['titulo'] }}{% if r['retirada_por_nome'] %}<span class="eixo">Retirada por {{ r['retirada_por_nome'] }} em {{ r['retirada_em'] | data_br }}</span>{% endif %}</td>
+                    <td class="data">{{ r | periodo_curto }}</td>
+                    <td>{{ r['retirada_motivo'] }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+
+    {% if bloco.indicadores.complementares %}
+    <p class="suave pequeno">* Ação complementar, incluída durante a execução do plano.</p>
+    {% endif %}
+
+    <div class="assinaturas">
+        <div>
+            <span class="linha"></span>
+            <strong>{{ s['responsavel_nome'] or 'Responsável pela secretaria' }}</strong>
+            <span class="suave">{{ s['responsavel_cargo'] or s['nome'] }}</span>
+        </div>
+        
+        <div>
+            <span class="linha"></span>
+            <strong>Coordenação do Plano Diretor</strong>
+            <span class="suave">Prefeitura Municipal de {{ municipio['nome'] }}</span>
+        </div>
+    </div>
+</section>
+{% else %}
+
+<section class="pagina">
+    {{ cabecalho_institucional() }}
+    <p class="vazio">Não há ações cadastradas para os filtros escolhidos.</p>
+</section>
+{% endfor %}
+
+</body>
+</html>

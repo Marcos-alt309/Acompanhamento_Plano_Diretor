@@ -1,0 +1,107 @@
+{% macro barra_progresso(valor, mostrar_numero=true) -%}
+{%- set faixa = 'completa' if valor >= 100 else ('alta' if valor >= 70 else('media' if valor >= 30 else 'baixa')) -%}
+<div class="progresso">
+    <div class="progresso-trilho" role="progressbar" aria-valuenow="{{valor}}" aria-valuemin="0" aria-valuemax="100">
+        <span class="progresso-preenchido faixa-{{ faixa }}" style="width: {{ valor }}%"></span>
+    </div>
+    {% if mostrar_numero %}<span class="progresso-numero">{{valor}}%</span>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro selo(situacao) -%}
+<span class="selo selo-{{ situacao }}">{{ SITUACOES[situacao] }}</span>
+{%- endmacro -%}
+
+{% macro cartao(rotulo, valor, detalhe=None, tom='', icone=None) -%}
+<div class="indicador">
+    <span class="indicador-rotulo">{% if icone %}<i class="ti ti-{{icone}}"></i>{% endif %}{{rotulo}}</span>
+    <strong class="indicador-valor {{ tom }}">{{ valor }}</strong>
+    {% if detalhe %}<span class="indicador-detalhe">{{ detalhe }}</span>{% endif %}
+</div>
+{% endmacro %}
+
+{% macro composicao(ind) -%}
+{%- set total = ind.total if ind.total else 1 -%}
+<div class="composicao" aria-label="{{ ind.executadas }} executadas, {{ ind.parciais }} parciais, {{ ind.nao_executadas }} não executadas">
+    <span class="composicao-executadas" style="width: {{ ind.executadas / total * 100 }}%"></span>
+    <span class="composicao-parciais" style="width: {{ ind.parciais / total * 100 }}%"></span>
+    <span class="composicao-nao-executadas" style="width: {{ ind.nao_executadas / total * 100 }}%"></span>
+</div>
+
+<div class="legenda">
+    <span><i class="ponto ponto-executadas"></i> {{ ind.executadas }} executadas</span>
+    <span><i class="ponto ponto-parciais"></i> {{ ind.parciais }} parciais</span>
+    <span><i class="ponto ponto-nao-executadas"></i> {{ ind.nao_executadas }} não executadas</span>
+</div>
+{%- endmacro %}
+
+{% macro seletor_anos(endpoint, ano, anos, params={}) -%}
+<nav class="seletor-anos" aria-label="Ano do plano">
+    <span class="seletor-anos-rotulo">Ano do plano</span>
+    {% for a in anos %}
+    <a href="{{ url_for(endpoint, ano=a, **params) }}"
+        class="{{ 'ativo' if a == ano }} {{ 'hoje' if a == ano_atual }}"
+        {% if a == ano %}aria-current="page"{% endif %}>
+        <span>{{ a }}</span>
+        <small>{{ loop.index }}º ano</small>
+    </a>
+    {% endfor %}
+</nav>
+{%- endmacro %}
+
+{% macro selo_origem(meta) -%}
+{% if meta['origem'] == 'complementar' %}<span class="selo selo-complementar" title="Incluída depois do plano original">Complementar</span>{% endif %}
+{%- endmacro %}
+
+{% macro periodo(meta) -%}
+{% if meta['tipo'] == 'recorrente' %}<i class="ti ti-repeat" title="Ação recorrente"></i> {% endif %}{{ meta | periodo }}
+{%- endmacro %}
+
+{% macro campos_programacao(anos, inicio, fim, tipo='continua', intervalo=1) -%}
+<fieldset class="programacao" data-programacao>
+    <legend>Programação no Plano</legend>
+    <div class="opcoes-tipo">
+        <label class="opcao-tipo">
+            <input type="radio" name="tipo" value="continua" {% if tipo != 'recorrente' %}checked{% endif %}>
+            <span>
+                <strong>Período contínuo</strong>
+                <small>Uma execução ao longo de anos seguidos. O percentual se acumula de um ano para o outro.</small>
+            </span>
+        </label>
+        <label class="opcao-tipo">
+            <input type="radio" name="tipo" value="recorrente" {% if tipo == 'recorrente' %}checked{% endif %}>
+            <span>
+                <strong>Recorrente</strong>
+                <small>Repete-se de tempos em tempos (todo ano, a cada 2 anos ...). Cada ocorrência é acompanhada separadamente.</small>
+            </span>
+        </label>
+    </div>
+    <div class="lado-a-lado tres">
+        <label>Ano de início
+            <select name="ano_inicio" required>
+                {% for a in anos %}<option value="{{ a }}" {% if a == inicio %}selected{% endif %}>{{ a }}</option>{% endfor %}
+            </select>
+        </label>
+        <label data-so-recorrente>Repetir
+            <select name="intervalo">
+                {% for n in range(1, MAX_INTERVALO + 1) %}
+                <option value="{{ n }}" {% if n == intervalo %}selected{% endif %}>{{ 'todo ano' if n == 1 else 'a cada ' ~ n ~' anos'}}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label><span data-rotulo-fim>Ano de término</span>
+            <select name="ano_fim" required>
+                {% for a in anos %}<option value="{{ a }}" {% if a == fim %}selected{% endif %}>{{ a}}</option>{% endfor %}
+            </select>
+        </label>
+    </div>
+    <div class="previa-programacao">
+        <span class="texto-suave">Anos programados:</span>
+        <div class="evolucao-anos">
+            {% for a in anos %}
+            <span class="evolucao-ano" data-ano="{{ a }}"><small>{{ a }}</small><strong>·</strong></span>
+            {% endfor %}
+        </div>
+    </div>
+</fieldset>
+{%- endmacro %}

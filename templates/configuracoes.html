@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block titulo %}Personalização · {{ municipio['nome'] }}{% endblock %}
+{% block content %}
+
+<div class="cabecalho-pagina">
+    <div>
+        <h1>Personalização</h1>
+        <p class="subtitulo">Como o sistema e a página pública aparecem para {{ municipio['nome'] }} - {{ municipio['uf'] }}</p>
+    </div>
+    <a class="btn secundario" href="{{ url_for('pagina_publica', slug=municipio['slug']) }}" target="_blank"><i class="ti ti-external-link"></i>Ver página pública</a>
+</div>
+
+<div class="duas-colunas largura-desigual">
+    <section class="card">
+        <form class="formulario" method="post" enctype="multipart/form-data">
+            <h2 class="titulo-card">Brasão</h2>
+            <div class="linha-brasao">
+                {% if municipio['brasao'] %}
+                <img class="brasao grande" src="{{ url_for('static', filename=municipio['brasao']) }}" alt="Brasão atual">
+                {% else %}
+                <span class="brasao brasao-vazio grande"><i class="ti ti-building-community"></i></span>
+                {% endif %}
+                <label>Enviar nova imagem (PNG, JPG ou WEBP)
+                    <input type="file" name="'brasao" accept=".png, .jpg, .jpeg, .webp">
+                </label>
+            </div>
+            {% if municipio['brasao'] %}
+            <label class="checkbox"><input type="checkbox" name="remover_brasao" value="1"> Remover o brasão atual</label>
+            {% endif %}
+            <h2 class="titulo-card">Cores</h2>
+            <div class="lado-a-lado">
+                <label>Cor principal<input type="color" name="cor_primaria" id="cor_primaria" value="{{ municipio['cor_primaria'] }}"></label>
+                <label>Cor de destaque<input type="color" name="cor_secundaria" id="cor_secundaria" value="{{ municipio['cor_secundaria'] }}"></label>
+            </div>
+            <h2 class="titulo-card">Plano diretor</h2>
+            <div class="lado-a-lado">
+                <label>Vigência: ano inicial<input type="number" name="plano_ano_inicio" min="2000" max="2100" value="{{ municipio['plano_ano_inicio'] }}" required></label>
+                <label>Vigência: ano final<input type="number" name="plano_ano_fim" min="2000" max="2100" value="{{ municipio['plano_ano_fim'] }}" required></label>
+            </div>
+            <p class="texto-suave">Todas as Ações precisam estar dentro do intervalo de 10 anos.</p>
+            <label>Lei do plano diretor<input name="lei_plano_diretor" value="{{ municipio['lei_plano_diretor'] or ''}}" placeholder="Lei Complementar nº 100/2020"></label>
+            <label>Link para a lei<input name="link_lei" type="url" value="{{ municipio['link_lei'] or ''}}" placeholder="https://..."></label>
+            <label>Texto de apresentação (página pública)
+                <textarea name="apresentacao" rows="4" placeholder="Acompanhe aqui a execução das ações previstas no Plano Diretor do município.">{{ municipio['apresentacao'] or ''}}</textarea>
+            </label>
+            <button class="btn" type="submit">Salvar Personalização</button>
+        </form>
+    </section>
+
+    <section class="card">
+        <h2 class="titulo-card">Pré-visualização</h2>
+        <div class="previa" id="previa">
+            <div class="previa-topo"><strong>{{ municipio['nome'] }}</strong><span>Plano Diretor</span></div>
+            <div class="previa-corpo">
+                <span class="btn">Botão principal</span>
+                <span class="previa-destaque">Destaque</span>
+            </div>
+        </div>
+        <p class="texto-suave">As cores escolhidas valem para o menu, os botões e a página pública</p>
+    </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    const corPrimaria = document.getElementById("cor_primaria");
+    const corSecundaria = document.getElementById("cor_secundaria");
+    const previa = document.getElementById("previa");
+    function atualizarPrevia() {
+        previa.style.setProperty("--cor-primaria", corPrimaria.value);
+        previa.style.setProperty("--cor-secundaria", corSecundaria.value);
+    }
+    corPrimaria.addEventListener("input", atualizarPrevia);
+    corSecundaria.addEventListener("input", atualizarPrevia);
+</script>
+{% endblock %}

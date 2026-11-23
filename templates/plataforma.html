@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% from "macros.html" import barra_progresso, cartao with context %}
+{% block titulo %}Plataforma · todos os municipio{% endblock %}
+{% block content %}
+
+<div class="cabeçalho-pagina">
+    <div>
+        <h1>Plataforma</h1>
+        <p class="subtitulo">Todos os municipios atendidos · exercício {{ano}}</p>
+    </div>
+    <form method="get" class="form-ano">
+        <label for="ano">Exercício</label>
+        <input id="ano" type="number" name="ano" value="{{ano}}" min="2000" max="2100">
+        <button class="btn secundario" type="submit">Ver</button>
+    </form>
+</div>
+
+<section class="grade-indicadores">
+    {{cartao('municípios', resumo | length, icone='building-community') }}
+    {{cartao('Ações cadastradas', indicadores.total, icone='list-check') }}
+    {{cartao('Execução média geral', indicadores.media ~ '%', icone='chart-bar') }}
+    {{cartao('Acões atrasadas', indicadores.atrasadas, tom='perigo' if indicadores.atrasadas else '', icone='alert-triangle') }}
+</section>
+
+<section class="card">
+    <h2 class="titulo-card">Ranking de execução</h2>
+    <div class="tabela-rolavel">
+        <table>
+            <thead>
+                <tr><th>#</th><th>Município</th><th class="coluna-progresso">Execução média</th><th>Ações</th><th>Atrasadoas</th><th>Usuários</th><th>Ultima atualização</th><th></th></tr>
+            </thead>
+            <tbody>
+                {% for item in resumo %}
+                {% set m = item.municipio %}
+                <tr class="{{ 'inativo' if not m['ativo'] }}">
+                    <td>{{ loop,index }}</td>
+                    <td><strong>{{ m['nome'] }} - {{ m['uf']}}</strong><small class="texto-suave bloco">Plano {{ m['plano_ano_inicio'] }} - {{ m['plano_ano_fim'] }}</small>{% if not m['ativo'] %}<span class="selo selo-nao_iniciada">Desativado</span>{% endif %}</td>
+                    <td>{{ barra_progresso(item.indicadores.media) }}</td>
+                    <td>{{ item.indicadores.total }}</td>
+                    <td>{% if item.indicadores.atrasadas %}<span class="selo selo-atrasada">{{ item.indicadores.atrasadas }}</span>{% else %}0{% endif %}</td>
+                    <td> {{ item.total_usuarios }}</td>
+                    <td>{{ item.ultima_atualizacao | data_br or '-' }}</td>
+                    <td class="acoes">
+                        <form method="post" action="{{url_for('selecionar_municipio') }}">
+                            <input type="hidden" name="municipio_id" value="{{ m['id'] }}">
+                            <button class="btn pequeno" type="submit">Abrir</button>
+                        </form>
+                        <form method="post" action="{{ url_for('alternar_municipio', municipio_id=m['id']) }}" onsubmit="return confirm('Alterar o acesso deste município?');">
+                            <button class="btn pequeno fantasma" type="submit">{{ 'Desativar' if m['ativo'] else 'Ativar' }}</button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="8" class="vazio">Nenhum município cadastrado.Cadastre o município</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="card">
+    <h2 class="titulo-card"><i class="ti ti-plus"></i>Novo município</h2>
+    <form class="formulario" method="post" action="{{ url_for('criar_municipio') }}">
+        <div class="lado-a-lado tres">
+            <label>Nome do município<input name="nome" required placeholder="Vila Nova"></label>
+            <label>UF<input name="uf" maxlength="2" required placeholder="SP" class="campo-uf"></label>
+            <label>Início do Plnao (10 anos)<input name="plano_ano_inicio" type="number" min="2000" max="2100" value="{{ ano_atual }}" required></label>
+        </div>
+        <p class="texto-suave">Administrador do municipio (cadastra secretarias, usuarios e metas):</p>
+        <div class="lado-a-lado tres">
+            <label>Nome<input name="admin_nome" required></label>
+            <label>E-mail<input name="admin_email" type="email" required></label>
+            <label>Senha<input name="admin_senha" type="password" minlength="8" required></label>
+        </div>
+        <button class="btn" type="submit">Criar município</button>
+    </form>
+</section>
+{% endblock %}

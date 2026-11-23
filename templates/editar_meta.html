@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "macros.html" import campos_programacao with context %}
+{% block titulo %}Editar {{ meta['codigo'] }}{% endblock %}
+{% block content %}
+
+<a class="voltar" href="{{ url_for('acoes') }}"><i class="ti ti-arrow-left"></i>Voltar às ações</a>
+<section class="card cartao-estreito">
+    <h1>Editar ação {{ meta['codigo'] }}</h1>
+    <form class="formulario" method="post">
+        <div class="lado-a-lado">
+            <label>Código<input name="codigo" value="{{ meta['codigo'] }}" required></label>
+            <label>Título<input name="titulo" value="{{ meta['titulo'] }}" required></label>
+        </div>
+        <label>Descrição<textarea name="descricao" rows="3">{{ meta['descricao'] or '' }}</textarea></label>
+        
+        <div class="lado-a-lado">
+            <label>Eixo | diretriz<input name="eixo" value="{{ meta['eixo'] or '' }}"></label>
+            <label> Responsável pela execução<input name="responsavel" value="{{ meta['responsavel'] or ''}}"></label>
+        </div>
+        {{ campos_programacao(anos, meta['ano_inicio'], meta['tipo'], meta['intervalo']) }}
+        
+        <div class="lad0-a-lado">
+            <label data-so-continua>Data-Limite<input name="prazo" type="date"  value="{{ meta['prazo'] or '' }}"></label>
+            <label>Investimento previsto (R$)<input name="valor_previsto" type="text" inputmode="decimal" data-dinheiro placeholder="0,00" value="{{ '%.2f' | format(meta['valor_previsto'] or 0) }}"></label>
+        </div>
+        <p class="texto-suave">Mudar a programação não apaga os lançamentos ja feitos.</p>
+        {% if usuario_atual['papel'] != 'secretaria' %}
+        
+        <div class="lado-a-lado">
+            <label>Secretaria responsável
+                <select name="secretaria_id" required>
+                    {% for s in secretarias %}
+                    <option value="{{ s['id'] }}" {% if s['id'] == meta['secretaria_id'] %}selected{% endif %}>{{ s['sigla'] }} - {{ s[ 'nome'] }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label>Origem
+                <select name="origem">
+                    {% for chave, nome in ORIGENS.items() %}
+                    <option value="{{ chave }}" {% if chave == meta['origem'] %}selected{% endif %}>{{ nome }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+        </div>
+        {% endif %}
+        
+        <button class="btn" type="submit">Salvar alterações</button>
+    </form>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='programacao.js') }}"></script>
+{% endblock %}

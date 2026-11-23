@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block titulo %}Acompanhamento do Plano Diretor{% endblock %}</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+    <link rel="stylesheet" href="{{url_for('static', filename='style.css')}}">
+
+    {% if municipio_atual %}
+    <style>
+        :root {
+            --cor-primaria: {{municipio_atual['cor_primaria'] }};
+            --cor-secundaria: {{municipio_atual['cor_secundaria'] }};
+        }
+</style>
+    {% endif %}
+</head>
+
+<body>
+{% if usuario_atual %}
+<div class="layout">
+    <aside class="menu-lateral">
+        <div class="identidade">
+            {% if municipio_atual and municipio_atual['brasao'] %}
+            <img class="brasao" src="{{ url_for('static', filename=municipio_atual['brasao']) }}" alt="Brasão de {{ municipio_atual['nome'] }}">
+            {% else %}
+            <span class="brasao brasao-vazio"><i class="ti ti-building-community"></i></span>
+            {% endif %}
+            <div>
+                <strong>{{municipio_atual['nome'] ~ ' - ' ~ municipio_atual['uf'] if municipio_atual else 'Plataforma' }}</strong>
+                <small>Plano Diretor · PAI</small>
+            </div>
+        </div>
+
+        {% if usuario_atual['papel'] == 'superadmin' %}
+        <form class="seletor-municipio" method="post" action="{{ url_for('selecionar_municipio') }}">
+            <label for="municipio_id">Ver município</label>
+            <select id="municipio_id" name="municipio_id" onchange="this.form.submit()">
+                <option value="">Visão geral da plataforma</option>
+                {% for m in municipios_para_selecao %}
+                <option value="{{ m['id'] }}" {% if municipio_atual and municipio_atual['id'] == m['id'] %}selected{% endif %} > {{ m['nome'] }} - {{ m['uf'] }} </option>
+                {% endfor %}
+            </select>
+        </form>
+        {% endif %}
+
+        <nav class="navegacao">
+            {% if usuario_atual['papel'] == 'superadmin' %}
+            <a href="{{ url_for('plataforma') }}" class="{{ 'ativo' if request.endpoint == 'plataforma'}}"><i class="ti ti-world"></i> Plataforma</a>
+            {% endif %}
+
+            {% if municipio_atual %}
+            <a href="{{ url_for('painel') }}" class="{{ 'ativo' if request.endpoint in('painel', 'atualizar_meta') }}"><i class="ti ti-layout-dashboard"></i> Painel</a>
+            <a href="{{ url_for('plano') }}" class="{{'ativo' if request.endpoint == 'plano'}}"><i class="ti ti-calendar-stats"></i> Plano ({{ municipio_atual['plano_ano_inicio']}} - {{ municipio_atual['plano_ano_fim']}})</a>
+            <a href="{{ url_for('acoes') }}" class="{{'ativo' if request.endpoint in ('acoes', 'editar_meta') }}"><i class="ti ti-list-details"></i>Ações</a>
+            <a href="{{ url_for('relatorio') }}" class="{{'ativo' if request.endpoint == 'relatorio'}}"><i class="ti ti-file-text"></i> Relatório</a>
+
+            {% if usuario_atual['papel'] in ('superadmin', 'admin_municipio') %}
+            <a href="{{ url_for('administracao') }}" class="{{'ativo' if request.endpoint in ('administracao', 'editar_secretaria')}}" ><i class="ti ti-settings"></i> Administração</a>
+            <a href="{{ url_for('configuracoes') }}" class="{{'ativo' if request.endpoint == 'configuracoes'}}" ><i class="ti ti-palette"></i> Personalização</a>
+            {% endif %}
+
+            <a href="{{ url_for('pagina_publica', slug=municipio_atual['slug']) }}" target="_blank"><i class="ti ti-external-link"></i> Página pública</a>
+            {% endif %}
+        </nav>
+
+        <div class="usuario-logado">
+            <strong>{{usuario_atual['nome'] }}</strong>
+            <small>{{ NOMES_PAPEIS[usuario_atual['papel']] }} {% if usuario_atual['secretaria_sigla'] %} · {{ usuario_atual['secretaria_sigla'] }}{% endif %}</small>
+            <a class="link-sair" href="{{url_for('sair') }}"><i class="ti ti-logout"></i> Sair</a>
+        </div>
+    </aside>
+
+    <main class="conteudo">
+        {% with mensagens = get_flashed_messages(with_categories=true) %}
+            {% for categoria, mensagem in mensagens %}
+            <div class="mensagem {{ categoria}}" >{{mensagem}}</div>
+            {% endfor %}
+        {% endwith %}
+        {%block content %}{% endblock %}
+    </main>
+</div>
+{% else %}
+
+<main class="tela-acesso">
+    {% with mensagens = get_flashed_messages(with_categories=true) %}
+        {% for categoria, mensagem in mensagens %}
+        <div class="mensagem {{categoria}}">{{mensagem}}</div>
+        {% endfor %}
+    {% endwith %}
+
+    {% block acesso %}{% endblock %}
+</main>
+{% endif %}
+{% block scripts %}{% endblock %}
+<script src ="{{ url_for('static', filename='dinheiro.js') }}"></script>
+</body>
+</html>

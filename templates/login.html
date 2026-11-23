@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block titulo %}Entrar · Acompanhamento do Plano Diretor{% endblock %}
+{% block acesso %}
+<section class="card cartao-acesso">
+    <div class="marca">
+        <span class="brasao brasao-vazio"><i class="ti ti-building-community"></i></span>
+        <div>
+            <strong>Acompanhamento do Plano Diretor</strong>
+            <small>Plano de Ação e Investimentos</small>
+        </div>
+    </div>
+    <h1>Entrar</h1>
+    <p class="subtitulo">Use o e-mail e a senha cadastrados pelo administrador.</p>
+    <form method="post" class="formulario">
+        <label>E-mail<input name="email" type="email" required autofocus autocomplete="username"></label>
+        <label>Senha<input name="senha" type="password" required autocomplete="current-password"></label>
+        <button class="btn" type="submit">Entrar</button>
+    </form>
+</section>
+{% endblock %}

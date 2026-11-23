@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% from "macros.html" import barra_progresso, selo_origem, periodo, campos_programacao with context %}
+{% block titulo %}Ações do plano · {{ municipio['nome'] }}{% endblock %}
+{% block content %}
+
+<div class="cabecalho-pagina">
+    <div>
+        <h1>Ações do Plano</h1>
+        {% if usuario_atual['papel'] == 'secretaria' %}
+        <p class="subtitulo">Ações da {{ usuario_atual['secretaria_nome'] }} no plano {{ municipio['plano_ano_inicio'] }} - {{ municipio['plano_ano_fim'] }}</p>
+        {% else %}
+        <p class="subtitulo">Todas as ações do plano {{ municipio['plano_ano_inicio'] }} - {{ municipio['plano_ano_fim'] }}</p>
+        {% endif %}
+    </div>
+    <a class="btn" href="#nova-acao"><i class="ti ti-plus"></i> Nova ação</a>
+</div>
+
+<nav class="abas" aria-label="Tipo de ação">
+    <a href="{{ url_for('acoes', filtro='ativas') }}" class="{{'ativo' if filtros.filtro == 'ativas'}}">Ativas <span class="contador-aba">{{ contagem.ativas }}</span></a>
+    <a href="{{ url_for('acoes', filtro='complementares') }}" class="{{ 'ativo' if filtros.filtro == 'complementares' }}">Complementares <span class="contador-aba">{{ contagem.complementares }}</span></a>
+    <a href="{{ url_for('acoes', filtro='retiradas') }}" class="{{'ativo' if filtros.filtro == 'retiradas' }}">Retiradas <span class="contador-aba">{{ contagem.retiradas }}</span></a>
+</nav>
+
+<section class="card">
+    <form method="get" class="filtros">
+        <input type="hidden" name="filtro" value="{{ filtros.filtro }}">
+        <input type="search" name="busca" value="{{ filtros.busca}}" placeholder="Buscar por código ou título">
+        {% if usuario_atual['papel'] != 'secretaria' %}
+        <select name="secretaria_id">
+            <option value="">Todas as secretarias</option>
+            {% for s in secretarias %}
+            <option value="{{ s['id'] }}" {% if filtros.secretaria_id == s['id'] %}selected{% endif %}>{{ s['nome'] }}</option>
+            {% endfor %}
+        </select>
+        {% endif %}
+        <button class="btn secundario" type="submit"><i class="ti ti-filter"></i>Filtrar</button>
+    </form>
+    <div class="tabela-rolavel">
+        <table>
+            <thead>
+                <tr>
+                    <tr>Código</tr>
+                    <th>Ação</th>
+                    {% if usuario_atual['papel'] != 'secretaria' %}<tr>Secretaria</tr>{% endif %}
+                    <th>Período</th>
+                    {% if filtros.filtro == 'retiradas' %}
+                    <th>Retirada</th>
+                    {% else %}
+                    <th class="coluna-progresso">Acumulado até {{ ano }}</th>
+                    {% endif %}
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for m in metas %}
+                <tr class="{{ 'inativo' if m.retirada_ano }}">
+                    <td class="codigo">{{ m.codigo }}</td>
+                    <td>
+                        {{ m.titulo}} {{selo_origem(m)}}
+                        <small class="texto-suave bloco">{{ m.eixo or '' }}{% if m.eixo and m.responsavel %} · {% endif %} {{ m.responsavel or '' }}</small>
+                    </td>
+                    {% if usuario_atual['papel'] != 'secretaria' %}<td>{{ m.secretaria_sigla }}</td>{% endif %}
+                    <td class="sem-quebra">{{ periodo(m) }}</td>
+                    {% if filtros.filtro == 'retiradas' %}
+                    <td>
+                        <strong>a partir de {{ m.retirada_ano }}</strong>
+                        <small class="texto-suave bloco">{{ m.retirada_motivo }}</small>
+                    </td>
+                    <td class="acoes">
+                        <form method="post" action="{{ url_for('reincluir_meta', meta_id=m.id) }}">
+                            <button class="btn pequeno secundario" type="submit"><i class="ti ti-arrow-back-up"></i>Reincluir</button>
+                        </form>
+                        {% if usuario_atual['papel'] != 'secretaria' %}
+                        <form method="post" action="{{ url_for('excluir_meta', meta_id=m.id, filtro='retiradas') }}" onsubmit="return confirm('Excluir a ação {{m.codigo}} e todo o histórico?');">
+                            <button class=""btn pequeno perigo" type="submit" aria-label="Excluir de vez"><i class="ti ti-trash"></i></button>
+                        </form>
+                        {% endif %}
+                    </td>
+                    {% else %}
+                    <td>{{ barra_progresso(m.progresso) }}</td>
+                    <td class="acoes">
+                        <a class="btn pequeno fantasma" href="{{ url_for('editar_meta', meta_id=m.id) }}"><i class="ti ti-edit"></i> Editar</a>
+                        <details class="menu-retirar">
+                            <summary class="btn pequeno secundario">Retirar</summary>
+                            <form method="post" action="{{ url_for('retirar_meta', meta_id=m.id) }}" class="formulario caixa-retirar">
+                                <strong>Retirar {{ m.codigo }} do plano</strong>
+                                <label>A partir de
+                                    <select name="ano">
+                                        {% for a in range(m.ano_inicio, municipio['plano_ano_fim'] + 1) %}
+                                        <option value="{{ a }}" {% if a == ano %}selected{% endif %}>{{ a }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </label>
+                                <label>Motivo
+                                    <textarea name="motivo" rows="3" required placeholder="Ex.: ação substituída pela MOB-09 após revisão do plano"></textarea>
+                                </label>
+                                <small class="texto-suave">O historico dos anos anteriores é mantido e a ação aparece no relatorio como retirada.</small>
+                                <button class="btn pequeno perigo" type="submit">Confirmar retirada</button>
+                            </form>
+                        </details>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="vazio">Nenhuma ação nesta lista.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="card" id="nova-acao">
+    <h2 class="titulo-card"><i class="ti ti-plus"></i>Incluir nova ação</h2>
+    {% if usuario_atual['papel'] == 'secretaria' %}
+    <p class="texto-suave">A ação entra como <strong>Complementar</strong> na {{ usuario_atual['secretaria_nome'] }}.</p>
+    {% else %}
+    <p class="texto-suave">Use "Prevista no plano" para cadastrar o PAI original e "Complementar" para ações incluídas durante a execução.</p>
+    {% endif %}
+    <form class="formulario" method="post" action="{{ url_for('criar_meta') }}">
+        <div class="lado-a-lado">
+            <label>Código<input name="codigo" required placeholder="MOB-10"></label>
+            <label>Título<input name="titulo" required></label>
+        </div>
+        <label>Descrição<textarea name="descricao" rows="2"></textarea></label>
+        <div class="lado-a-lado">
+            <label>Eixo / diretriz<input name="eixo" placeholder="Mobilidade urbana"></label>
+            <label>Responsável pela execução<input name="responsavel" placeholder="Departamento de Trânsito"></label>
+        </div>
+        {{ campos_programacao(anos, ano, ano) }}
+        <div class="lado-a-lado">
+            <label data-so-continua>Data-limite (opcional)<input name="prazo" type="date"></label>
+            <label>Investimento previsto (R$)<input name="valor_previsto" type="text" inputmode="decimal" data-dinheiro placeholder="0,00" value="0"></label>
+            {% if usuario_atual['papel'] != 'secretaria' %}
+            <label>Secretaria
+                <select name="secretaria_id" required>
+                    {% for s in secretarias %}<option value="{{ s['id'] }}">{{ s['sigla'] }} - {{ s['nome'] }}</option>{% endfor %}
+                </select>
+            </label>
+            <label>Origem
+                <select name="origem">
+                    {% for chave, nome in ORIGENS.items() %}<option value="{{ chave }}"> {{ nome }}</option>{% endfor %}
+                </select>
+            </label>
+            {% endif %}
+        </div>
+        <button class="btn" type="submit">Incluir ação</button>
+    </form>
+</section>
+{% endblock %}
+{% block scripts %}
+<script src="{{url_for('static', filename='programacao.js') }}"></script>
+{% endblock %}

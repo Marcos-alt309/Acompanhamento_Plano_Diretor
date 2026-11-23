@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% from "macros.html" import barra_progresso, selo, cartao, composicao, seletor_anos, selo_origem, periodo with context %}
+{% block titulo %}Painel · {{ municipio_atual['nome'] }}{% endblock %}
+{% block content %}
+
+<!-- CABEÇALHO DA PAGINA -->
+<div class="cabecalho-pagina">
+    <div>
+        {% if usuario_atual['papel'] == 'secretaria' %}
+        <h1>{{ usuario_atual['secretaria_nome'] }}</h1>
+        <p class="subtitulo"> Ações da sua secretaria programados para {{ ano }}</p>
+        {% else %}
+        <h1>Painel do município</h1>
+        <p class="subtitulo">Plano de Ação e Investimento {{ municipio_atual['plano_ano_inicio'] }} - {{ municipio_atual['plano_ano_fim'] }} · ações de {{ ano }}</p>
+        {% endif %}
+    </div>
+    <a class="btn secundario" href="{{ url_for('acoes') }}#nova-acao"><i class="ti ti-plus"></i> Nova ação</a>
+</div>
+{{ seletor_anos('painel', ano, anos) }}
+
+<!--Indicadores-->
+<section class="grade-indicadores">
+    {% if usuario_atual['papel'] == 'secretaria' %}
+    {{cartao('Minhas ações em ' ~ ano, indicadores.total, (indicadores.complementares ~ ' complementares') if indicadores.complementares else None, icone='list-check') }}
+    {{cartao('Execução da secretaria', indicadores.media ~ '%', 'Média do município: ' ~ media_municipio ~ '%', icone='chart-bar') }}
+    {{cartao('Faltam lançar em ' ~ ano, indicadores.sem_lancamento, tom='alerta' if indicadores.sem_lancamento else 'sucesso', icone='pencil') }}
+    {{cartao('Próximo prazo', proximo_prazo | data_br if proximo_prazo else '-', icone='calendar') }}
+    {% else %}
+
+    {{cartao('Açôes em ' ~ ano, indicadores.total, (indicadores.complementares ~ ' complementares') if indicadores.complementares else None, icone='list-check') }}
+    {{cartao('Execução média', indicadores.media ~ '%', icone='chart-bar') }}
+    {{cartao('Concluídas', indicadores.executadas, tom='sucesso', icone='circle-check') }}
+    {{cartao('Atrasadas', indicadores.atrasadas, (indicadores.herdadas ~ ' de anos anteriores') if indicadores.herdadas else None, tom='perigo' if indicadores.atrasadas else '', icone='alert-triangle') }}
+    {{cartao('Investido em ' ~ ano, indicadores.valor_executado | moeda_curta, 'Previsto total das ações: ' ~ (indicadores.valor_previsto | moeda_curta), icone='coin') }}
+    {% endif %}
+</section>
+
+<section class="card">
+    <h2 class="titulo-card">Situação das ações</h2>
+    {{ composicao(indicadores) }}
+</section>
+
+<!--Colunas desempenho e alertas-->
+<div class="duas-colunas">
+    {% if usuario_atual['papel'] != 'secretaria' %}
+    <section class="card">
+        <h2 class="titulo-card">Execução por secretaria</h2>
+        {% for grupo in por_secretaria %}
+        <a class="linha-secretaria" href="{{ url_for('painel', ano=ano, secretaria_id=grupo.id) }}#metas">
+            <span class="linha-secretaria-nome" title="{{ grupo.nome }}">{{ grupo.sigla }}</span>
+            {{ barra_progresso(grupo.indicadores.media) }}
+            <span class="linha-secretaria-total">{{ grupo.indicadores.total }} {{ 'ação' if grupo.indicadores.total == 1 else 'ações' }}</span>
+        </a>
+        {% else %}
+        <p class="vazio">Cadastre secretaria e metas em <a href="{{ url_for('administracao') }}">Administração</a> para ver o desempenho aqui.</p>
+        {% endfor %}
+    </section>
+    {% endif %}
+    <section class="card">
+        <h2 class="titulo-card">{{ 'Suas pendÊncias' if usuario_atual['papel'] == 'secretaria' else 'Precisa de atenção' }}</h2>
+        {% for alerta in alertas %}
+        <a class="alerta" href="{{ url_for('atualizar_meta', meta_id=alerta.meta.id, ano=ano) }}">
+            <span class="selo selo-{{ 'atrasada' if alerta.tipo == 'atrasada' else 'atencao' }}">{{ alerta.texto }}</span>
+            <span><strong>{{ alerta.meta.codigo }}</strong>{{ alerta.meta.titulo }}</span>
+        </a>
+        {% else %}
+        <p class="vazio"><i class="ti ti-circle-check"></i>Nenhuma ação precisando de atenção.</p>
+        {% endfor %}
+    </section>
+</div>
+
+<!--Tabela de Metas-->
+<section class="card" id="metas">
+    <h2 class="titulo-card">Ações de {{ ano }}</h2>
+    <form method="get" class="filtros" action="{{ url_for('painel') }}#metas">
+        <input type="hidden" name="ano" value="{{ ano }}">
+        <input type="search" name="busca" value="{{ filtros.busca}}" placeholder="Buscar por código ou título">
+        {% if usuario_atual['papel'] != 'secretaria' %}
+        <select name="secretaria_id">
+            <option value="">Todas as secretarias</option>
+            {% for grupo in por_secretaria | sort(attribute='nome') %}
+            <option value="{{ grupo.id }}" {% if filtros.secretaria_id == grupo.id %}selected{% endif %}>{{ grupo.nome }}</option>
+            {% endfor %}
+        </select>
+        {% endif %}
+        <select name="situacao">
+            <option value="">Todas as situações</option>
+            {% for chave, nome in SITUACOES.items() %}
+            <option value="{{ chave }}" {% if filtros.situacao == chave %}selected{% endif %}>{{ nome }}</option>
+            {% endfor %}
+        </select>
+        <button class="btn" type="submit"><i class="ti ti-filter"></i> Filtrar</button>
+        {% if filtros.busca or filtros.secretaria_id or filtros.situacao %}
+        <a class="btn fantasma" href="{{ url_for('painel', ano=ano) }}"#metas>Limpar</a>
+        {% endif %}
+    </form>
+    <div class="tabela-rolavel">
+        <table>
+            <thead>
+                <tr>
+                    <th>Código</th>
+                    <th>Ação</th>
+                    {% if usuario_atual['papel'] != 'secretaria' %}<th>Secretaria</th>{% endif %}
+                    <th>Período</th>
+                    <th class="coluna-progresso">Progresso acumulado</th>
+                    <th>Situação</th>
+                    <th></th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for meta in metas %}
+                <tr>
+                    <td class="codigo">{{ meta.codigo }}</td>
+                    <td>
+                        {{ meta.titulo}} {{ selo_origem(meta) }}
+                        <small class="texto-suave bloco">{{ meta.eixo or '' }}{% if meta.eixo and meta.responsavel %} · {% endif %}{{ meta.responsavel or '' }}</small>
+                    </td>
+                    {% if usuario_atual['papel'] != 'secretaria' %}<td>{{ meta.secretaria_sigla }}</td>{% endif %}
+                    <td class="sem-quebra">
+                        {{ periodo(meta) }}
+                        {% if meta.herdada %}<small class="texto-perigo bloco">atrasada desde {{ meta.ano_fim }}</small>
+                        {% elif meta.prazo %}<small class="texto-suave bloco">até {{ meta.prazo | data_br }}</small>{% endif %}
+                    </td>
+                    <td>{{ barra_progresso(meta.progresso) }}</td>
+                    <td>{{ selo(meta.situacao) }}</td>
+                    <td><a class="btn pequeno" href="{{ url_for('atualizar_meta', meta_id=meta.id, ano=ano) }}">Atualizar</a></td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="vazio">Nenhuma ação programada para {{ ano }} com esses filtros. <a href="{{ url_for('acoes') }}#nova-acao">Incluir uma ação</a></td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

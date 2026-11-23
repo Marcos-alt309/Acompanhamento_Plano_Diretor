@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block titulo %}Primeiro acesso{% endblock %}
+{% block acesso %}
+<section class="card cartao-acesso">
+    <h1>Primeiro acesso</h1>
+    <p class="subtitulo">Crie o administrador da plataforma. Ele poderá cadastrar os municípios e os administradores de cada um.</p>
+    <form method="post" class="formulario">
+        <label>Nome completo<input name="nome" required autofocus></label>
+        <label>E-mail<input name="email" type="email" required></label>
+        <label>Senha (mínimo de 8 caracteres)<input name="senha" type="password" minlength="8" required autocomplete="new-password"></label>
+        <button class="btn" type="submit">Criar administrador</button>
+    </form>
+</section>
+{% endblock %}

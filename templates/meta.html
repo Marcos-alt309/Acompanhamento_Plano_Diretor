@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% from "macros.html" import barra_progresso, selo, seletor_anos, selo_origem, periodo with context %}
+{% block titulo %}{{meta['codigo'] }} · Atualizar meta{% endblock %}
+{% block content %}
+
+<a class="voltar" href="{{ url_for('painel', ano=ano) }}"><i class="ti ti-arrow-left"></i> Voltar ao painel</a>
+
+<div class="cabecalho-pagina">
+    <div>
+        <span class="codigo-grande">{{ meta['codigo'] }}</span>
+        <h1>{{ meta['titulo'] }} {{ selo_origem(meta) }}</h1>
+        <p class="subtitulo"> {{ meta ['secretaria_nome'] }} · programada para {{ periodo(meta) }}</p>
+    </div>
+</div>
+
+{{ seletor_anos('atualizar_meta', ano, anos, {'meta_id': meta['id']}) }}
+
+{% if retirada %}
+<div class="aviso aviso-retirada">
+    <i class="ti ti-archive"></i>
+    <div>
+        <strong>Ação retirada do plano a partir de {{ meta['retirada_ano'] }}.</strong>
+        <span>Motivo: {{ meta['retirada_motivo'] }}</span>
+    </div>
+</div>
+{% endif %}
+
+<div class="duas-colunas largura-desigual">
+    <div>
+        <section class="card">
+            <h2 class="titulo-card">Sobre a ação</h2>
+            {% if meta['descricao'] %}<p>{{ meta['descricao'] }}</p>{% endif %}
+            <dl class="dados">
+                <div><dt>Eixo</dt><dd>{{ meta['eixo'] or '-' }}</dd></div>
+                <div><dt>{{ 'Repetição' if meta['tipo'] == 'recorrente' else 'Período no plano' }}</dt><dd>{{ periodo(meta) }}</dd></div>
+                <div><dt>Data-limite</dt><dd>{{ meta['prazo'] | data_br or '-' }}</dd></div>
+                <div><dt>Responsável</dt><dd>{{ meta['responsavel'] or '-' }}</dd></div>
+                <div><dt>Investimento previsto</dt><dd>{{ meta['valor_previsto'] | moeda }}</dd></div>
+                {% if registro['data_conclusao'] %}
+                <div><dt>Concluída em</dt><dd>{{ registro['data_conclusao'] | data_br }}</dd></div>
+                {% endif %}
+            </dl>
+
+            <h3 class="titulo-pequeno">Evolução por ano</h3>
+            <div class="evolucao-anos">
+                {% for a in anos %}
+                <a href="{{ url_for('atualizar_meta', meta_id=meta['id'], ano=a) }}"
+                    class="evolucao-ano {{ 'programado' if eh_ano_programado(meta, a) }} {{ 'ativo' if a == ano }} {{ 'retirado' if meta['retirada_ano'] and a >= meta['retirada_ano'] }}">
+                    <small>{{ a }}</small>
+                    <strong>{{ (lancamentos[a] ~ '%') if a in lancamentos else '·' }}</strong>
+                </a>
+                {% endfor %}
+            </div>
+            {% if meta['tipo'] == 'recorrente' %}
+            <p class="texto-suave">Ação recorrente: aparece só os anos em que ela acontece. Cada ocorrência é acompanhada separadamente e começa do zero.</p>
+            {% else %}
+            <p class="texto-suave">Fundo colorido = ano programado. O precentual é acumulado: um ano sem lançamento herda o valor do ano anterior.</p>
+            {% endif %}
+        </section>
+
+        <section class="card">
+            <h2 class="titulo-card">Lançar acompanhamento de {{ ano }}</h2>
+            {% if anterior %}
+            <p class="texto-suave">Último lançamento anterior: {{ anterior['ano'] }} - {{ anterior['progresso'] }}%. Informe o percentual <strong>Acumulado</strong> até {{ ano }}.</p>
+            {% endif %}
+            
+            <form method="post" class="formulario" id="form-meta">
+            <fieldset class="formulario sem-borda" {% if retirada %}disabled{% endif %}>
+
+                <label>Percentual executado
+                    <div class="campo-progresso">
+                        <input type="range" id="progresso-slider" min="0" max="100" step="5" value="{{ registro['progresso'] }}">
+                        <input type="number" id="progresso" name="progresso" min="0" max="100" value="{{ registro['progresso'] }}" required>
+                        <span>%</span>
+                    </div>
+                </label>
+            
+                <div id="campo-pendencia" class="formulario">
+                    <label>Status
+                        <select name="status">
+                            {% for opcao in status_opcoes %}
+                            <option value="{{ opcao }}" {% if registro['status'] == opcao %}selected{% endif %}>{{ opcao }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>]
+
+                    <label><span id="rotulo-justificativa">Justificativa</span>
+                        <textarea name="justificativa" id="justificativa" rows="4" placeholder="Explique o que impediu a execução completa da ação">{{ registro['justificativa'] or '' }}</textarea>
+                    </label>
+
+                    <label id="campo-previsao">Previsão de conclusão
+                        <input type="date" name="previsao_conclusao" id="previsao_conclusao" value="{{ registro['previsao_conclusao'] or '' }}">
+                    </label>
+                </div>
+                <p id="aviso-conclusao" class="aviso-sucesso"><i class="ti ti-circle-check"></i>Ao salvar com 100%, a ação será marcada como <strong>Concluída</strong>.</p>
+
+                <label>Investimento executado (R$)
+                    <input type="text" inputmode="decimal" data-dinheiro placeholder="0,00" name="valor_executado" value="{{ '%.2f' | format(registro['valor_executado'] or 0) }}">
+                </label>
+
+                <button class="btn" type="submit"><i class="ti ti-device-floppy"></i> Salvar acompanhamento de  {{ ano }}</button>
+            </fieldset>
+            </form>
+        </section>
+    </div>
+
+    <section class="card">
+        <h2 class="titulo-card">Histórico</h2>
+        <ol class="linha-do-tempo">
+            {% for item in historico %}
+            <li>
+                <span class="texto-suave">{{ item['registrado_em'] | data_br }} · {{ item['usuario_nome'] or 'carga inicial' }} · {{ item['ano'] }}</span>
+                {% if item['progresso_anterior'] is none %}
+                <strong>Primeiro lançamento: {{ item['progresso_novo'] }}%</strong>
+                {% else %}
+                <strong>{{ item['progresso_anterior'] }} → {{ item['progresso_novo'] }}%</strong>
+                {% endif %}
+                <span>{{ item['status'] }}</span>
+                {% if item['justificativa'] %}<span class="texto-suave">"{{ item['justificativa'] }}"</span>{% endif %}
+            </li>
+            {% else %}
+            
+            <li class="vazio">Nenhuma atualização registrada.</li>
+            {% endfor %}
+        </ol>
+    </section>
+</div>
+{% endblock %}
+{% block scripts %}
+
+<script>
+    const slider = document.getElementById("progresso-slider");
+    const numero = document.getElementById("progresso");
+    const camposPendencia = document.getElementById("campo-pendencia");
+    const campoPrevisao = document.getElementById("campo-previsao");
+    const avisoConclusao = document.getElementById("aviso-conclusao");
+    const rotuloJustificativa = document.getElementById("rotulo-justificativa");
+    const justificativa = document.getElementById("justificativa");
+    const previsao = document.getElementById("previsao_conclusao");
+
+    function atualizarCampos () {
+        const valor = Number(numero.value);
+        const concluida = valor >= 100;
+        const parcial = valor > 0 && valor < 100;
+        camposPendencia.hidden = concluida;
+        avisoConclusao.hidden = !concluida;
+        campoPrevisao.hidden = !parcial;
+        justificativa.required = !concluida;
+        previsao.required = parcial;
+        rotuloJustificativa.textContent = parcial
+            ? "Justificativa da execução parcial"
+            : "Motivo da não execução";
+    }
+    slider.addEventListener("input", () => { numero.value = slider.value; atualizarCampos(); });
+    numero.addEventListener("input", () => { slider.value = numero.value; atualizarCampos(); });
+    atualizarCampos();
+</script>
+{% endblock %}
