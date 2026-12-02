@@ -33,7 +33,7 @@
                 {% for item in resumo %}
                 {% set m = item.municipio %}
                 <tr class="{{ 'inativo' if not m['ativo'] }}">
-                    <td>{{ loop,index }}</td>
+                    <td>{{ loop.index }}</td>
                     <td><strong>{{ m['nome'] }} - {{ m['uf']}}</strong><small class="texto-suave bloco">Plano {{ m['plano_ano_inicio'] }} - {{ m['plano_ano_fim'] }}</small>{% if not m['ativo'] %}<span class="selo selo-nao_iniciada">Desativado</span>{% endif %}</td>
                     <td>{{ barra_progresso(item.indicadores.media) }}</td>
                     <td>{{ item.indicadores.total }}</td>
