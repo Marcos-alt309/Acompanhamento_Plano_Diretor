@@ -568,7 +568,7 @@ def painel():
     municipio = get_municipio(municipio_em_foco_id(usuario))
     ano = ano_escolhido(municipio)
     secretaria_filtro = request.args.get("secretaria_id", type=int)
-    situacao_filtro = request.args.get("situação", "")
+    situacao_filtro = request.args.get("situacao", "")
     busca = request.args.get("busca", "").strip()
 
     todas_as_metas = buscar_metas(usuario, ano)

@@ -17,9 +17,9 @@
             <label>Eixo | diretriz<input name="eixo" value="{{ meta['eixo'] or '' }}"></label>
             <label> Responsável pela execução<input name="responsavel" value="{{ meta['responsavel'] or ''}}"></label>
         </div>
-        {{ campos_programacao(anos, meta['ano_inicio'], meta['tipo'], meta['intervalo']) }}
+        {{ campos_programacao(anos, meta['ano_inicio'], meta['ano_fim'], meta['tipo'], meta['intervalo']) }}
         
-        <div class="lad0-a-lado">
+        <div class="lado-a-lado">
             <label data-so-continua>Data-Limite<input name="prazo" type="date"  value="{{ meta['prazo'] or '' }}"></label>
             <label>Investimento previsto (R$)<input name="valor_previsto" type="text" inputmode="decimal" data-dinheiro placeholder="0,00" value="{{ '%.2f' | format(meta['valor_previsto'] or 0) }}"></label>
         </div>

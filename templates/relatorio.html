@@ -15,7 +15,7 @@
 <section class="card">
     <h2 class="titulo-card">Gerar Relatório de {{ ano }}</h2>
     <form method="get" action="{{ url_for('relatorio_imprimir') }}" target="_blank" class="filtros">
-        <input type="hidden" name="ano" value=" {{ ano }}"
+        <input type="hidden" name="ano" value="{{ ano }}">
         {% if usuario_atual['papel'] != 'secretaria' %}
         <label>Secretaria
             <select name="secretaria_id">
@@ -36,7 +36,7 @@
     <h2 class="titulo-card">Resumo de {{ ano }}</h2>
     {{ composicao(indicadores) }}
 
-    <div class="tebela-rolavel">
+    <div class="tabela-rolavel">
         <table>
             <thead><tr><th>Secretaria</th><th class="coluna-progresso">Execução</th><th>Executadas</th><th>Parciais</th><th>Não executadas</th></tr></thead>
             <tbody>
