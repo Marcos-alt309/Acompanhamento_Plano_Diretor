@@ -824,7 +824,7 @@ def editar_secretaria(secretaria_id):
                 Where id = ? AND municipio_id = ?
                 """,
                 (dados["nome"], dados["sigla"], dados["responsavel_nome"], dados["responsavel_cargo"],
-                 dados["Responsavel_email"], secretaria_id, municipio_id),
+                 dados["responsavel_email"], secretaria_id, municipio_id),
             )
             db.commit()
             flash("Secretaria atualizada", "sucesso")
@@ -877,13 +877,13 @@ def criar_usuario():
     return redirect(url_for("administracao"))
 
 @app.route("/administracao/usuario/<int:usuario_id>/alterar", methods=["POST"])
-@papel_obrigatorio("adminmaste", "admin_municipio")
+@papel_obrigatorio("superadmin", "admin_municipio")
 @municipio_obrigatorio
 def alternar_usuario(usuario_id):
     usuario_logado = get_usuario_atual()
     municipio_id = municipio_em_foco_id(usuario_logado)
     if usuario_id == usuario_logado["id"]:
-        flash("Você não pode desarivar o seu proprio usuário", "erro")
+        flash("Você não pode desativar o seu proprio usuário", "erro")
         return redirect(url_for("administracao"))
     db = get_db()
     resultado = db.execute(
@@ -892,7 +892,7 @@ def alternar_usuario(usuario_id):
     )
     db.commit()
     if resultado.rowcount:
-        flash("Situação do usuario alterada", "erro")
+        flash("Situação do usuario alterada", "sucesso")
     else:
         flash("Usuário não encontrado", "erro")
     return redirect(url_for("administracao"))
@@ -1219,7 +1219,7 @@ def configuracoes():
             flash("Informe a vigência do plano com o ano final igual ou maior que o inicial", "erro")
             return redirect(url_for("configuracoes"))
         if plano_fim - plano_inicio + 1 > MAX_ANOS_PLANO:
-            Flask(f" A vigência pode ter no maximo {MAX_ANOS_PLANO} anos", "erro")
+            flash(f" A vigência pode ter no maximo {MAX_ANOS_PLANO} anos", "erro")
             return redirect(url_for("configuracoes"))
         fora = get_db().execute(
             "SELECT COUNT(*) FROM metas WHERE municipio_id = ? AND (ano_inicio < ? OR ano_fim > ?)",
@@ -1415,7 +1415,7 @@ def relatorio_imprimir():
         ano=ano,
         municipio=municipio,
         blocos=blocos,
-        indicadores_geral=calcular_indicadores(metas),
+        indicadores_gerais=calcular_indicadores(metas),
         total_retiradas=len(retiradas),
         varias_secretarias=len(blocos) > 1,
         emitido_em=datetime.now().strftime("%d/%m/%Y às %H:%M")

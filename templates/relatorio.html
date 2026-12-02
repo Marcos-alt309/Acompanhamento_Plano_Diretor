@@ -58,7 +58,7 @@
 
 {% if retiradas %}
 <section class="card">
-    <h2 class="titulo-card">Retiradas do plano em {{ ano }} ({{ retiradas | lenght }})</h2>
+    <h2 class="titulo-card">Retiradas do plano em {{ ano }} ({{ retiradas | length }})</h2>
     <ul class="lista-simples">
         {% for r in retiradas %}
         <li><strong>{{ r['codigo'] }}</strong>{{ r['titulo'] }} <span class="texto-suave">- {{ r['retirada_motivo'] }}</span></li>
